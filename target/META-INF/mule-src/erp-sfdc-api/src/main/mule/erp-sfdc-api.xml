@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce" xmlns:mcp="http://www.mulesoft.org/schema/mule/mcp"
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/mcp http://www.mulesoft.org/schema/mule/mcp/current/mule-mcp.xsd
+http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd">
+	<!-- <http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="5dccb484-c502-4249-92a8-8fcc946bd78d" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<mcp:server-config name="MCP_Server" doc:name="MCP Server" doc:id="fd2fb5f6-1624-4b0f-ab46-a384c99367c2" serverVersion="1.0.0" serverName="ERPMCPServer">
+		<mcp:streamable-http-server-connection listenerConfig="HTTP_Listener_config" responseContentType="JSON" mcpEndpointPath="/mcpErp"/>
+	</mcp:server-config> -->
+	<flow name="erp-customer-search-flow" doc:id="7045abde-5b24-4f5e-a18b-3c009e8feb6e" >
+		<mcp:tool-listener doc:name="search_Customer" doc:id="b9647cca-f74a-4fd2-8403-0b11a609cc86" config-ref="MCP_Server" name="search_Customer">
+			<mcp:description><![CDATA[This is API is used to search the Customer in ERP.]]></mcp:description>
+			<mcp:parameters-schema><![CDATA[{
+  "type": "object",
+  "properties": {
+    "Name": {
+      "type": "string",
+      "description": "Provide the Name of the Customer to retrieve from ERP system"
+    }
+  },
+  "required": [
+    "Name"
+  ]
+}]]></mcp:parameters-schema>
+			<mcp:responses>
+				<mcp:text-tool-response-content text="#[payload]" />
+			</mcp:responses>
+		</mcp:tool-listener>
+		<logger level="INFO" doc:name="Start of the Customer search flow" doc:id="111e6631-7455-41d4-b8cd-72a971bb78a8" message="Start of the Customer search flow"/>
+		<ee:transform doc:name="Transform Message" doc:id="755eec9d-7259-4406-83bb-060f586983ef" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable variableName="customerId" ><![CDATA[%dw 2.0
+output application/json
+---
+payload.Name]]></ee:set-variable>
+			
+</ee:variables>
+		</ee:transform>
+		<logger level="INFO" doc:name="Customer Name is recieved" doc:id="2bcc2bfe-7d7c-4fed-bce6-e577be9eed08" message="Customer Name is recieved  #[payload]"/>
+		<choice doc:name="Choice" doc:id="b2a46f73-34b3-4754-8a81-a24947715186" >
+			<when expression="#[!isEmpty(payload)]">
+				<ee:transform doc:name="Transform Message" doc:id="ea76812b-42b6-4ca4-807b-fc15932a1d6a" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+var mockData = {
+	"Rajesh": {
+		"customerId": "CUST1001",
+		"name": "Rajesh Sharma",
+		"email": "rajesh.sharma@email.com"
+	},
+	"Amit": {
+		"customerId": "CUST1002",
+		"name": "Amit Mehta",
+		"email": "amit.mehta@email.com"
+	}
+}
+---
+(mockData [(vars.customerId)])]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+				<choice doc:name="Choice" doc:id="3b9ae42d-f2b2-4b4f-9947-1c21ce698b81">
+					<when expression="#[!isEmpty(payload)]">
+						<ee:transform doc:name="convert to text" doc:id="baafac89-2d52-4ab9-8b60-5c3f4e2a8cb2">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0 
+output text/plain 
+---
+write(payload, "application/json")]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+						<logger level="INFO" doc:name="Logger" doc:id="e074de7a-39bb-4538-b5a0-ac7a463b8779" message='#["Customer Details are" ++ payload]'/>
+					</when>
+					<otherwise >
+						<logger level="INFO" doc:name="Customer Name is not there in ERP." doc:id="0feace4c-0376-45e7-9d67-8c1a9cb5dd50" message="Customer Name is not there in ERP."/>
+						<ee:transform doc:name="Transform Message" doc:id="39a61b77-1927-43d1-aa12-e96358e867ef" >
+							<ee:message >
+								<ee:set-payload ><![CDATA[%dw 2.0
+output text/plain
+---
+"There is no Customer with this Name " ++ (vars.customerId default "")]]></ee:set-payload>
+							</ee:message>
+						</ee:transform>
+					</otherwise>
+				</choice>
+				<logger level="INFO" doc:name="Logger" doc:id="54ec2392-1a9e-4426-abee-8f5f6d4a1e43" message="#[payload]"/>
+			</when>
+			<otherwise >
+				<logger level="INFO" doc:name="No Customer NAME is passed." doc:id="be18aa0f-e7a1-43fa-bd0f-eb7df8bf5785" message="No Customer NAME is passed."/>
+			</otherwise>
+		</choice>
+		<logger level="INFO" doc:name="End of the Flow" doc:id="e7263e38-79bd-47e6-945c-ff820bfc7b52" message="End of the Flow"/>
+	</flow>
+	<flow name="erp-customer-post-flow" doc:id="5fc74c0b-3f27-46a0-a8ae-8681c11aa8ad" >
+		<mcp:tool-listener doc:name="create_Customer" doc:id="c894a726-1d2c-47ab-9709-b468798de125" config-ref="MCP_Server" name="create_Customer">
+			<mcp:description ><![CDATA[This is POST call to create a Customer in ERP system.]]></mcp:description>
+			<mcp:parameters-schema ><![CDATA[{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Give name for this Customer"
+    },
+    "email": {
+      "type": "string",
+      "description": "Provide the Email of this Customer"
+    }
+  },
+  "required": [
+    "name",
+    "email"
+  ]
+}]]></mcp:parameters-schema>
+			<mcp:responses >
+				<mcp:text-tool-response-content text="#[payload]" />
+			</mcp:responses>
+		</mcp:tool-listener>
+		<logger level="INFO" doc:name="Start of the Customer Creation Flow." doc:id="2fa18194-f8af-4db9-b187-ae1338252f44" message="Start of the Customer Creation Flow."/>
+		<ee:transform doc:name="Mapping" doc:id="15505a31-62e5-4121-9994-e60a4a541d69" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	"customerId": "CUST-" ++ uuid(),
+	"name": payload.name,
+	"email": payload.email,
+	//"phone": payload.phone,
+	"status": "NEWLY_CREATED"
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<choice doc:name="Choice" doc:id="15d7c449-076f-4fa8-b12c-9166be608074" >
+			<when expression="#[!isEmpty(payload)]">
+				<logger level="INFO" doc:name="Customer is created successfully" doc:id="3d0e5c35-520f-4584-9cf0-f5e8d9dfa611" message='#[%dw 2.0 &#10;output text/plain &#10;---&#10;"Customer is created successfully and Customer is " ++ payload.customerId]' />
+				<ee:transform doc:name="Transform Message" doc:id="bf66d61c-decf-4652-b5fe-7b349db6766c">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0 
+output text/plain 
+---
+"Customer is created successfully and CustomerID is " ++ payload.customerId]]></ee:set-payload>
+			</ee:message>
+					<ee:variables >
+						<ee:set-variable variableName="createCust" ><![CDATA[%dw 2.0
+output application/json
+---
+payload.customerId]]></ee:set-variable>
+					</ee:variables>
+		
+</ee:transform>
+			</when>
+			<otherwise >
+				<ee:transform doc:name="Failed while Creating Account" doc:id="7d926807-fbde-4f11-b89a-074aec27d85c" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output text/plain
+---
+"Error while creating the Customer in ERP"]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+		<logger level="INFO" doc:name="End of the Customer creation Flow." doc:id="8fc2aad3-9d8a-477b-8469-2818cd96c62d" message="End of the Customer creation Flow."/>
+		<error-handler >
+			<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="569d2e47-4e54-4529-a055-2ae395516f7b" >
+				<ee:transform doc:name="Error Mapping" doc:id="6cb7bda7-e063-49cb-a725-675e7c8b0b13" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	ErrorMessage: error.description,
+	Errortype: error.errorType,
+	Description: error.detailedDescription,
+	FlowName: "sfdc-account-post-flow"
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+				<ee:transform doc:name="Error Message" doc:id="015be59c-b65f-4e5a-a437-2c1dcccd19de" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0 
+output text/plain 
+---
+write(payload, "application/json")]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-propagate>
+		</error-handler>
+	</flow>
+	<flow name="erp-credit-check-flow" doc:id="742e5b64-d3d3-415d-b20a-bc722a1f1538" >
+		<mcp:tool-listener doc:name="check_Credit" doc:id="44d852cc-72b8-473b-b9cb-0b6bd7391a87" config-ref="MCP_Server" name="check_Credit">
+			<mcp:description ><![CDATA[This is GET call to check the Credit status of an Customer in ERP system.]]></mcp:description>
+			<mcp:parameters-schema ><![CDATA[{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "Name": {
+      "type": "string",
+      "description": "Give customerId of the Customer"
+    },
+    "amount": {
+      "type": "string",
+      "description": "Give the amount to this Customer"
+    }
+  },
+  "required": [
+    "Name",
+    "amount"
+  ]
+}]]></mcp:parameters-schema>
+			<mcp:responses >
+				<mcp:text-tool-response-content text="#[payload]" />
+			</mcp:responses>
+		</mcp:tool-listener>
+		<logger level="INFO" doc:name="Start of the Credit check Flow." doc:id="3be5f91a-23fd-4d3e-b7a7-e03b1b21848a" message="Start of the Credit check Flow."/>
+		<ee:transform doc:name="Mapping" doc:id="0103775f-9833-43fb-a1d9-2dbf74adb416" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/java
+---
+{
+	"Name": payload.Name,
+	"amount": payload.amount
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<choice doc:name="Choice" doc:id="3e936d99-a1ee-40b6-9f86-b9b1647a5f10" >
+			<when expression="#[!isEmpty(payload)]">
+				<ee:transform doc:name="Check the Status" doc:id="184c1dfa-f7ed-4022-810f-20704311cbc7">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+// Mock credit score DB per customer
+var customerCreditDB = {
+	"Rajesh": 780,
+	"Amit": 520
+}
+var creditScore = customerCreditDB[payload.Name] default 600
+var requestedAmount = payload.amount
+// Decision logic
+var decision = if ( creditScore >= 750 and requestedAmount <= 500000 ) "APPROVED"
+                else if ( creditScore >= 750 and requestedAmount > 500000 ) "REVIEW_REQUIRED" 
+                               
+                               else "REJECTED"
+var reason = if ( decision == "APPROVED" ) "Within credit limit and low exposure"
+                             else if ( decision == "REVIEW_REQUIRED" ) "Credit score in required limit but amount exceeds limit , manual review needed"
+                             else
+                                 "Credit score low or amount exceeds limit"
+---
+{
+	"name": payload.Name,
+	"requestedAmount": requestedAmount,
+	"decision": decision,
+	"creditScore": creditScore,
+	"reason": reason,
+	"processedAt": now() as String {
+		format: "yyyy-MM-dd HH:mm:ss"
+	}
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+				<logger level="INFO" doc:name="Opportunity is created successfully" doc:id="2505be04-91df-41c9-ab46-f5a74f2bac01" message='#[%dw 2.0 &#10;output text/plain &#10;---&#10;"Credit check is successfully and Credit Status for this  Customer is " ++ payload.decision]' />
+				<ee:transform doc:name="Convert to text" doc:id="5f903530-1f34-4be3-9b21-682b63069910" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0 
+output text/plain 
+---
+write(payload, "application/json")]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			
+
+</when>
+			<otherwise >
+				<ee:transform doc:name='"Error while Checking the CREDIT status"' doc:id="34b78e39-6584-4891-939a-55278a762bb3" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output text/plain
+---
+"Error while Checking the CREDIT status"]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+		<logger level="INFO" doc:name="End of the Credit check Flow." doc:id="6d94a3a4-c5a8-4fad-a35d-2ac2caad762e" message="End of the Credit check Flow."/>
+		<error-handler >
+			<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="5957b927-c4f5-43ed-819e-516b0521c746" >
+				<ee:transform doc:name="Error Mapping" doc:id="f8589f26-a482-47f8-a462-13915a51abee" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	ErrorMessage: error.description,
+	Errortype: error.errorType,
+	Description: error.detailedDescription,
+	FlowName: "sfdc-opportunity-post-flow"
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+				<ee:transform doc:name="Error Message" doc:id="1652e6d8-e802-4c11-9409-bc040780c638" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0 
+output text/plain 
+---
+write(payload, "application/json")]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-propagate>
+		</error-handler>
+	
+</flow>
+	
+</mule>
